@@ -7,45 +7,48 @@ import { NextResponse, type NextRequest } from "next/server";
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
 
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return request.cookies.getAll();
-        },
-        setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.next({ request });
-          cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options)
-          );
-        },
-      },
-    }
-  );
+    const supabase = createServerClient(
+        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+            process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+                {
+                      cookies: {
+                              getAll() {
+                                        return request.cookies.getAll();
+                                                },
+                                                        setAll(cookiesToSet) {
+                                                                  cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+                                                                            response = NextResponse.next({ request });
+                                                                                      cookiesToSet.forEach(({ name, value, options }) =>
+                                                                                                  response.cookies.set(name, value, options)
+                                                                                                            );
+                                                                                                                    },
+                                                                                                                          },
+                                                                                                                              }
+                                                                                                                                );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+                                                                                                                                  const {
+                                                                                                                                      data: { user },
+                                                                                                                                        } = await supabase.auth.getUser();
 
-  const isAdminRoute = request.nextUrl.pathname.startsWith("/admin");
-  const isLoginRoute = request.nextUrl.pathname === "/admin/login";
+                                                                                                                                          const isAdminRoute = request.nextUrl.pathname.startsWith("/admin");
+                                                                                                                                            const isLoginRoute = request.nextUrl.pathname === "/admin/login";
 
-  if (isAdminRoute && !isLoginRoute && !user) {
-    const redirectUrl = new URL("/admin/login", request.url);
-    redirectUrl.searchParams.set("next", request.nextUrl.pathname);
-    return NextResponse.redirect(redirectUrl);
-  }
+                                                                                                                                              if (isAdminRoute && !isLoginRoute && !user) {
+                                                                                                                                                  const redirectUrl = new URL("/admin/login", request.url);
+                                                                                                                                                      redirectUrl.searchParams.set("next", request.nextUrl.pathname);
+                                                                                                                                                          return NextResponse.redirect(redirectUrl);
+                                                                                                                                                            }
 
-  if (isLoginRoute && user) {
-    return NextResponse.redirect(new URL("/admin/dashboard", request.url));
-  }
+                                                                                                                                                              // Deliberately not redirecting an already-authenticated user away from
+                                                                                                                                                                // /admin/login: a signed-in user with no profiles row (not yet provisioned
+                                                                                                                                                                  // as staff/admin) must still be able to reach the login page — the
+                                                                                                                                                                    // protected layout shows a clear message instead of bouncing them back
+                                                                                                                                                                      // here, so redirecting on this side too would loop the two forever.
 
-  return response;
-}
+                                                                                                                                                                        return response;
+                                                                                                                                                                        }
 
-export const config = {
-  matcher: ["/admin/:path*"],
-};
+                                                                                                                                                                        export const config = {
+                                                                                                                                                                          matcher: ["/admin/:path*"],
+                                                                                                                                                                          };
+                                                                                                                                                                          
