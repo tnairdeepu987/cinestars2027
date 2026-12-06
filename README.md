@@ -1,1 +1,144 @@
-#Cinestars
+# Cinematic Dance Competition — Event App
+
+Next.js + Supabase app for the Cinematic Dance Competition (January 9, 2027): QR-code
+ticket check-in and email-OTP-verified audience voting, with an admin dashboard.
+
+## Stack
+
+- Next.js 16 (App Router, TypeScript, Tailwind CSS)
+- Supabase (Postgres, Auth, Storage, Realtime)
+- `html5-qrcode` for browser-camera QR scanning
+- `xlsx` (SheetJS) for Excel/CSV import — parsed entirely client-side
+
+No Supabase **service-role** key is used anywhere in this app. Every read/write goes
+through the signed-in user's own session and is enforced by Postgres Row Level
+Security (RLS) and the `SECURITY DEFINER` functions in the migration — this is what
+makes check-ins atomic and the one-vote-per-email rule safe under concurrency.
+
+## 1. Create the Supabase project
+
+1. Create a project at [supabase.com](https://supabase.com).
+2. In **Authentication → Providers**, make sure **Email** is enabled, and under
+   **Email → Email OTP** confirm OTP sign-in is on (it is by default).
+3. In **Authentication → URL Configuration**, add your deployed site URL.
+4. Open the **SQL Editor** and run [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql)
+   (or run it with the Supabase CLI: `supabase db push`). This creates:
+   - `tickets`, `dance_teams`, `votes`, `event_settings`, `profiles` tables
+   - RLS policies for every table
+   - `check_in_ticket()`, `cast_vote()`, `ticket_exists_for_email()`, `has_voted()`
+     functions (atomic, `SECURITY DEFINER`)
+   - the `team_vote_counts` view used by the leaderboard
+   - a public `team-photos` Storage bucket with read-for-everyone /
+     write-for-admins policies
+   - adds `votes` to the `supabase_realtime` publication (live leaderboard)
+
+## 2. Create your first admin user
+
+There's no public admin signup page by design. Create the first admin from the
+Supabase dashboard:
+
+1. **Authentication → Users → Add user** — create a user with an email/password.
+2. In the **SQL Editor**, give that user an admin profile:
+
+   ```sql
+   insert into public.profiles (id, email, role)
+   values ('<the user''s UUID from the Users page>', 'admin@example.com', 'admin');
+   ```
+
+Roles are `admin` (full access) and `staff` (Dashboard + QR Scanner only — useful
+for volunteers who only need to check people in). Admins can add more staff/admin
+rows the same way, or you can build that into the `profiles` table UI later.
+
+## 3. Configure environment variables
+
+Copy `.env.example` to `.env.local` and fill in your project's values (found in
+**Project Settings → API**):
+
+```powershell
+Copy-Item .env.example .env.local
+```
+
+```
+NEXT_PUBLIC_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-public-key
+```
+
+Both are safe to expose to the browser — they're the public anon key, not the
+service-role key. All real authorization happens via RLS.
+
+## 4. Run locally
+
+```powershell
+npm install
+npm run dev
+```
+
+Visit `http://localhost:3000`. The QR scanner needs camera access, which most
+browsers only grant over HTTPS or `localhost`.
+
+## 5. Deploy
+
+Any Next.js host works (e.g. Vercel):
+
+1. Push this repo to GitHub.
+2. Import it into Vercel (or your host of choice).
+3. Set the two `NEXT_PUBLIC_SUPABASE_*` environment variables in the host's project
+   settings.
+4. Deploy. Update **Authentication → URL Configuration** in Supabase with the final
+   production URL so OTP/auth email links work.
+
+## App structure
+
+| Page | Path | Access |
+|---|---|---|
+| Home | `/` | Public |
+| Audience Voting | `/vote` | Public (email OTP required to actually vote) |
+| Admin Login | `/admin/login` | Public |
+| Admin Dashboard | `/admin/dashboard` | Staff + Admin |
+| QR Scanner / Check-In | `/admin/scanner` | Staff + Admin |
+| Ticket Management | `/admin/tickets` | Admin only |
+| Dance Team Management | `/admin/teams` | Admin only |
+| Voting Results | `/admin/results` | Admin only |
+| Projector / Leaderboard | `/admin/results-present` | Admin only (open this on the venue's projector laptop, logged in as admin, and share/cast that browser tab) |
+
+## How voting eligibility & OTP work
+
+1. Voter picks a team, enters their registered email.
+2. The app checks (via `ticket_exists_for_email` and `has_voted`, both minimal-exposure
+   RPCs — they return a boolean only, never ticket/vote details) that the email has a
+   ticket and hasn't voted yet.
+3. Supabase sends a one-time email code (`auth.signInWithOtp`). This is what prevents
+   someone from voting using another attendee's email — they'd need access to that
+   inbox.
+4. The voter enters the code (`auth.verifyOtp`), which creates a real authenticated
+   session for that email.
+5. The app calls `cast_vote(team_id)`, a `SECURITY DEFINER` function that re-checks
+   voting is open, the ticket exists, the team is active, and inserts the vote — the
+   unique index on `lower(email)` in `votes` makes the one-vote-per-email rule safe
+   even under concurrent requests.
+
+## Ticket import
+
+Admins upload `.xlsx`/`.csv` on the Ticket Management page. The file is parsed in the
+browser (not on the server) and only the resulting plain-JSON rows are sent to
+`/api/tickets/import`, which validates each row and bulk-upserts with
+`ignoreDuplicates` so re-uploading the same file (or a file with overlapping ticket
+numbers) never creates duplicates or throws. Expected columns (case-insensitive,
+some aliases accepted): `ticketno`, `email`, `adult`, `children`, `kids`, `veg`, `non`.
+
+> Note: the `xlsx` (SheetJS) npm package has known advisories (prototype pollution /
+> ReDoS) with no upstream fix on the npm registry build. Parsing only ever happens in
+> an authenticated admin's own browser on a file they chose, not on the server or on
+> untrusted public input, which limits the blast radius — but if you want the patched
+> build, SheetJS publishes one from their own CDN (see their GitHub releases) instead
+> of npm.
+
+## Known simplifications
+
+- Admin/staff accounts are provisioned manually via SQL (see step 2) rather than
+  through a self-service UI — intentional, since there's no requirement for public
+  admin signup and it keeps the attack surface small.
+- The projector/leaderboard view is an admin-only authenticated page rather than a
+  public URL, matching the spec's "Voting Results: Admin-only voting statistics."
+  Cast that browser tab to the venue screen, or extend it with a public
+  `results_public` flag if you'd rather have a URL anyone can open.
