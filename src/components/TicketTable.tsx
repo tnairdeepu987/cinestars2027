@@ -33,6 +33,15 @@ export default function TicketTable({
       return true;
     });
   }, [tickets, search, filter]);
+  const attendeeCounts = filtered.reduce(
+    (totals, ticket) => {
+      totals.adults += ticket.adult;
+      totals.children += ticket.children;
+      totals.kids += ticket.kids;
+      return totals;
+    },
+    { adults: 0, children: 0, kids: 0 },
+  );
 
   function startEdit(t: Ticket) {
     setEditingId(t.id);
@@ -251,9 +260,17 @@ export default function TicketTable({
           </tbody>
         </table>
       </div>
-      <p role="status" className="mt-3 border-t border-slate-800 pt-3 text-right text-sm text-slate-400">
-        Showing {filtered.length} of {tickets.length} tickets
-      </p>
+      <div
+        role="status"
+        className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-3 text-sm text-slate-400"
+      >
+        <p>Showing {filtered.length} of {tickets.length} tickets</p>
+        <p>
+          Adults: {attendeeCounts.adults} <span className="px-1 text-slate-600">·</span>
+          Children: {attendeeCounts.children} <span className="px-1 text-slate-600">·</span>
+          Kids: {attendeeCounts.kids}
+        </p>
+      </div>
     </div>
   );
 }

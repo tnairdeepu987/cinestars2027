@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import SiteLogo from "@/components/SiteLogo";
 
 export default function AdminLoginForm() {
   const router = useRouter();
@@ -38,6 +39,11 @@ export default function AdminLoginForm() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4">
       <div className="w-full max-w-sm rounded-2xl bg-slate-900 p-8 shadow-xl ring-1 ring-slate-800">
+        <SiteLogo
+          width={80}
+          height={80}
+          className="mb-5 rounded-lg bg-white p-1"
+        />
         <h1 className="mb-1 text-2xl font-bold text-white">Admin Login</h1>
         <p className="mb-6 text-sm text-slate-400">
           Cinematic Dance Competition &mdash; Event Management
