@@ -8,8 +8,7 @@ export default function HomePage() {
         Cinematic Dance Competition
       </h1>
       <p className="mb-10 max-w-xl text-slate-300">
-        Welcome to the official event app. Vote for your favorite performance, or head to the
-        admin tools if you&apos;re working the event.
+        Welcome to the official event app. Vote for your favorite performance
       </p>
 
       <div className="flex flex-wrap items-center justify-center gap-4">
@@ -19,12 +18,7 @@ export default function HomePage() {
         >
           Vote for Your Favorite Team
         </Link>
-        <Link
-          href="/admin/login"
-          className="rounded-xl border border-slate-700 px-6 py-3 font-semibold text-slate-200 hover:bg-slate-800"
-        >
-          Event Staff / Admin Login
-        </Link>
+        
       </div>
     </main>
   );
