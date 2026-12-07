@@ -97,6 +97,7 @@ Any Next.js host works (e.g. Vercel):
 | Admin Dashboard | `/admin/dashboard` | Staff + Admin |
 | QR Scanner / Check-In | `/admin/scanner` | Staff + Admin |
 | Ticket Management | `/admin/tickets` | Admin only |
+| PDF to Excel | `/admin/pdf-to-excel` | Admin only |
 | Dance Team Management | `/admin/teams` | Admin only |
 | Voting Results | `/admin/results` | Admin only |
 | Projector / Leaderboard | `/admin/results-present` | Admin only (open this on the venue's projector laptop, logged in as admin, and share/cast that browser tab) |
@@ -133,6 +134,13 @@ some aliases accepted): `ticketno`, `email`, `adult`, `children`, `kids`, `veg`,
 > untrusted public input, which limits the blast radius — but if you want the patched
 > build, SheetJS publishes one from their own CDN (see their GitHub releases) instead
 > of npm.
+
+## PDF to Excel
+
+Admins can use **PDF to Excel** in the admin menu to convert PDFs containing selectable text
+into `.xlsx` workbooks. Conversion runs in the browser; PDFs are not uploaded. Text is grouped
+into rows and larger horizontal gaps are split into columns. Image-only/scanned PDFs are not
+supported and require OCR. Files are limited to 50 MB.
 
 ## Known simplifications
 

@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 const LINKS = [
   { href: "/admin/dashboard", label: "Dashboard", adminOnly: false },
   { href: "/admin/tickets", label: "Tickets", adminOnly: true },
+  { href: "/admin/pdf-to-excel", label: "PDF to Excel", adminOnly: true },
   { href: "/admin/scanner", label: "QR Scanner", adminOnly: false },
   { href: "/admin/teams", label: "Dance Teams", adminOnly: true },
   { href: "/admin/results", label: "Voting Results", adminOnly: true },
