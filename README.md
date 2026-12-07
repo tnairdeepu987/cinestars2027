@@ -1,7 +1,7 @@
 # Cinematic Dance Competition — Event App
 
 Next.js + Supabase app for the Cinematic Dance Competition (January 9, 2027): QR-code
-ticket check-in and email-OTP-verified audience voting, with an admin dashboard.
+ticket check-in and audience voting, with an admin dashboard.
 
 ## Stack
 
@@ -18,13 +18,13 @@ makes check-ins atomic and the one-vote-per-email rule safe under concurrency.
 ## 1. Create the Supabase project
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. In **Authentication → Providers**, make sure **Email** is enabled, and under
-   **Email → Email OTP** confirm OTP sign-in is on (it is by default).
-3. In **Authentication → URL Configuration**, add your deployed site URL.
-4. Open the **SQL Editor** and run [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql)
-   (or run it with the Supabase CLI: `supabase db push`). This creates:
+2. In **Authentication → URL Configuration**, add your deployed site URL.
+3. Open the **SQL Editor** and run, in order: [`0001_init.sql`](supabase/migrations/0001_init.sql),
+   [`0002_grants.sql`](supabase/migrations/0002_grants.sql), and
+   [`0003_vote_without_otp.sql`](supabase/migrations/0003_vote_without_otp.sql)
+   (or run the whole folder with the Supabase CLI: `supabase db push`). Together these create:
    - `tickets`, `dance_teams`, `votes`, `event_settings`, `profiles` tables
-   - RLS policies for every table
+   - RLS policies and table-level grants for every table
    - `check_in_ticket()`, `cast_vote()`, `ticket_exists_for_email()`, `has_voted()`
      functions (atomic, `SECURITY DEFINER`)
    - the `team_vote_counts` view used by the leaderboard
@@ -85,14 +85,14 @@ Any Next.js host works (e.g. Vercel):
 3. Set the two `NEXT_PUBLIC_SUPABASE_*` environment variables in the host's project
    settings.
 4. Deploy. Update **Authentication → URL Configuration** in Supabase with the final
-   production URL so OTP/auth email links work.
+   production URL so admin auth/login works.
 
 ## App structure
 
 | Page | Path | Access |
 |---|---|---|
 | Home | `/` | Public |
-| Audience Voting | `/vote` | Public (email OTP required to actually vote) |
+| Audience Voting | `/vote` | Public (must enter a registered ticket email) |
 | Admin Login | `/admin/login` | Public |
 | Admin Dashboard | `/admin/dashboard` | Staff + Admin |
 | QR Scanner / Check-In | `/admin/scanner` | Staff + Admin |
@@ -101,21 +101,22 @@ Any Next.js host works (e.g. Vercel):
 | Voting Results | `/admin/results` | Admin only |
 | Projector / Leaderboard | `/admin/results-present` | Admin only (open this on the venue's projector laptop, logged in as admin, and share/cast that browser tab) |
 
-## How voting eligibility & OTP work
+## How voting eligibility works
 
-1. Voter picks a team, enters their registered email.
-2. The app checks (via `ticket_exists_for_email` and `has_voted`, both minimal-exposure
-   RPCs — they return a boolean only, never ticket/vote details) that the email has a
-   ticket and hasn't voted yet.
-3. Supabase sends a one-time email code (`auth.signInWithOtp`). This is what prevents
-   someone from voting using another attendee's email — they'd need access to that
-   inbox.
-4. The voter enters the code (`auth.verifyOtp`), which creates a real authenticated
-   session for that email.
-5. The app calls `cast_vote(team_id)`, a `SECURITY DEFINER` function that re-checks
-   voting is open, the ticket exists, the team is active, and inserts the vote — the
-   unique index on `lower(email)` in `votes` makes the one-vote-per-email rule safe
-   even under concurrent requests.
+1. Voter picks a team, enters their registered email, and submits.
+2. The app calls `cast_vote(email, team_id)`, a `SECURITY DEFINER` function that
+   checks voting is open, the email matches a registered ticket, the team is active,
+   and inserts the vote — the unique index on `lower(email)` in `votes` makes the
+   one-vote-per-email rule safe even under concurrent requests.
+
+> **Trade-off (explicit product decision):** there is no email verification step, so
+> duplicate votes are still impossible, but nothing stops someone from voting using
+> an attendee's email address if they know it — the original design used Supabase
+> email OTP to prevent that, and the previous `cast_vote(uuid)` function required an
+> OTP-verified session. That check was intentionally removed in
+> [`0003_vote_without_otp.sql`](supabase/migrations/0003_vote_without_otp.sql) to
+> simplify the voting flow. Re-add OTP (see git history for the previous
+> implementation) if impersonation risk becomes a concern.
 
 ## Ticket import
 
