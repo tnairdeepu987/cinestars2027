@@ -251,6 +251,9 @@ export default function TicketTable({
           </tbody>
         </table>
       </div>
+      <p role="status" className="mt-3 border-t border-slate-800 pt-3 text-right text-sm text-slate-400">
+        Showing {filtered.length} of {tickets.length} tickets
+      </p>
     </div>
   );
 }
