@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import SiteLogo from "@/components/SiteLogo";
 import type { DanceTeam } from "@/lib/types";
 
 type Step = "pick" | "email" | "done";
@@ -69,6 +70,11 @@ export default function VotePage() {
     return (
       <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 text-center">
         <div>
+          <SiteLogo
+            width={88}
+            height={88}
+            className="mx-auto mb-4 rounded-lg bg-white p-1"
+          />
           <h1 className="mb-2 text-2xl font-bold text-white">Voting Closed</h1>
           <p className="text-slate-400">Voting is currently unavailable. Please check back soon.</p>
         </div>
@@ -79,6 +85,11 @@ export default function VotePage() {
   return (
     <main className="min-h-screen bg-slate-950 px-4 py-10 text-slate-100">
       <div className="mx-auto max-w-3xl">
+        <SiteLogo
+          width={88}
+          height={88}
+          className="mx-auto mb-4 rounded-lg bg-white p-1"
+        />
         <h1 className="mb-1 text-center text-3xl font-bold text-white">Vote For Your Favorite Team</h1>
         <p className="mb-8 text-center text-slate-400">
           Cinematic Dance Competition &mdash; January 9, 2027

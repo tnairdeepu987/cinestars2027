@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import SiteLogo from "@/components/SiteLogo";
 import type { TeamVoteCount } from "@/lib/types";
 
 export default function LeaderboardPresentation() {
@@ -34,6 +35,11 @@ export default function LeaderboardPresentation() {
 
   return (
     <main className="min-h-screen bg-slate-950 p-10 text-white">
+      <SiteLogo
+        width={96}
+        height={96}
+        className="mx-auto mb-5 rounded-xl bg-white p-1"
+      />
       <h1 className="mb-8 text-center text-5xl font-extrabold tracking-tight">
         Live Voting Results
       </h1>

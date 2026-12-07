@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import SiteLogo from "@/components/SiteLogo";
 
 const LINKS = [
   { href: "/admin/dashboard", label: "Dashboard", adminOnly: false },
@@ -27,12 +28,19 @@ export default function AdminNav({ role, email }: { role: string; email: string 
 
   return (
     <nav className="flex w-56 flex-col border-r border-slate-800 bg-slate-900 p-4">
-      <div className="mb-6">
-        <p className="text-sm font-semibold text-white">Event Admin</p>
-        <p className="truncate text-xs text-slate-400">{email}</p>
-        <span className="mt-1 inline-block rounded bg-fuchsia-600/20 px-2 py-0.5 text-[10px] uppercase tracking-wide text-fuchsia-300">
-          {role}
-        </span>
+      <div className="mb-6 flex items-start gap-3">
+        <SiteLogo
+          width={52}
+          height={52}
+          className="shrink-0 rounded-lg bg-white p-1"
+        />
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-white">Event Admin</p>
+          <p className="truncate text-xs text-slate-400">{email}</p>
+          <span className="mt-1 inline-block rounded bg-fuchsia-600/20 px-2 py-0.5 text-[10px] uppercase tracking-wide text-fuchsia-300">
+            {role}
+          </span>
+        </div>
       </div>
       <ul className="flex-1 space-y-1">
         {links.map((link) => (
