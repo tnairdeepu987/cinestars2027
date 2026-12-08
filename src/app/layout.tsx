@@ -13,8 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Cinematic Dance Competition 2027",
-  description: "Ticket check-in and audience voting for the Cinematic Dance Competition, January 9, 2027.",
+  title: "Cinestar 2027 & New Year Party",
+  description:
+    "Celebrate a cinematic night of dance and community at the Cinestar 2027 New Year Party on January 9, 2027.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
