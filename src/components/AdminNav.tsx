@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import SiteLogo from "@/components/SiteLogo";
 
@@ -17,6 +18,7 @@ const LINKS = [
 export default function AdminNav({ role, email }: { role: string; email: string }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [isOpen, setIsOpen] = useState(false);
   const links = LINKS.filter((l) => !l.adminOnly || role === "admin");
 
   async function handleLogout() {
@@ -27,43 +29,81 @@ export default function AdminNav({ role, email }: { role: string; email: string 
   }
 
   return (
-    <nav className="flex w-56 flex-col border-r border-slate-800 bg-slate-900 p-4">
-      <div className="mb-6 flex items-start gap-3">
-        <SiteLogo
-          width={52}
-          height={52}
-          className="shrink-0 rounded-lg bg-white p-1"
-        />
-        <div className="min-w-0">
-          <p className="text-sm font-semibold text-white">Event Admin</p>
-          <p className="truncate text-xs text-slate-400">{email}</p>
-          <span className="mt-1 inline-block rounded bg-fuchsia-600/20 px-2 py-0.5 text-[10px] uppercase tracking-wide text-fuchsia-300">
-            {role}
-          </span>
-        </div>
-      </div>
-      <ul className="flex-1 space-y-1">
-        {links.map((link) => (
-          <li key={link.href}>
-            <Link
-              href={link.href}
-              className={`block rounded-lg px-3 py-2 text-sm transition ${
-                pathname === link.href
-                  ? "bg-fuchsia-600 text-white"
-                  : "text-slate-300 hover:bg-slate-800"
-              }`}
-            >
-              {link.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
+    <>
       <button
-        onClick={handleLogout}
-        className="mt-4 rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800"
+        type="button"
+        aria-label="Open navigation"
+        aria-controls="admin-navigation"
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen(true)}
+        className="fixed left-4 top-4 z-30 rounded-lg border border-slate-700 bg-slate-900 p-2 text-slate-100 shadow md:hidden"
       >
-        Log out
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2">
+          <path strokeLinecap="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
       </button>
-    </nav>
+      {isOpen && (
+        <button
+          type="button"
+          aria-label="Close navigation"
+          onClick={() => setIsOpen(false)}
+          className="fixed inset-0 z-40 bg-black/60 md:hidden"
+        />
+      )}
+      <nav
+        id="admin-navigation"
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-slate-800 bg-slate-900 p-4 transition-transform duration-300 ease-in-out md:visible md:static md:z-auto md:w-56 md:translate-x-0 md:transition-none ${
+          isOpen ? "visible translate-x-0" : "invisible -translate-x-full"
+        }`}
+      >
+        <div className="mb-6 flex items-start gap-3">
+          <SiteLogo
+            width={52}
+            height={52}
+            className="shrink-0 rounded-lg bg-white p-1"
+          />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-white">Event Admin</p>
+            <p className="truncate text-xs text-slate-400">{email}</p>
+            <span className="mt-1 inline-block rounded bg-fuchsia-600/20 px-2 py-0.5 text-[10px] uppercase tracking-wide text-fuchsia-300">
+              {role}
+            </span>
+          </div>
+          <button
+            type="button"
+            aria-label="Close navigation"
+            onClick={() => setIsOpen(false)}
+            className="ml-auto rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white md:hidden"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2">
+              <path strokeLinecap="round" d="m6 6 12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+        <ul className="flex-1 space-y-1">
+          {links.map((link) => (
+            <li key={link.href}>
+              <Link
+                href={link.href}
+                onClick={() => setIsOpen(false)}
+                className={`block rounded-lg px-3 py-2 text-sm transition ${
+                  pathname === link.href
+                    ? "bg-fuchsia-600 text-white"
+                    : "text-slate-300 hover:bg-slate-800"
+                }`}
+              >
+                {link.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <button
+          onClick={handleLogout}
+          className="mt-4 rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800"
+        >
+          Log out
+        </button>
+      </nav>
+    </>
   );
 }

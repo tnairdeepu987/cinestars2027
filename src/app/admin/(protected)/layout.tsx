@@ -32,7 +32,7 @@ export default async function ProtectedAdminLayout({
   return (
     <div className="flex min-h-screen bg-slate-950 text-slate-100">
       <AdminNav role={profile.role} email={profile.email} />
-      <main className="flex-1 p-4 md:p-8">{children}</main>
+      <main className="flex-1 p-4 pt-16 md:p-8">{children}</main>
     </div>
   );
 }
