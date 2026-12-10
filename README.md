@@ -13,15 +13,18 @@ ticket check-in and audience voting, with an admin dashboard.
 No Supabase **service-role** key is used anywhere in this app. Every read/write goes
 through the signed-in user's own session and is enforced by Postgres Row Level
 Security (RLS) and the `SECURITY DEFINER` functions in the migration — this is what
-makes check-ins atomic and the one-vote-per-email rule safe under concurrency.
+makes check-ins atomic and enforces the adult-ticket vote limit safely under
+concurrency.
 
 ## 1. Create the Supabase project
 
 1. Create a project at [supabase.com](https://supabase.com).
 2. In **Authentication → URL Configuration**, add your deployed site URL.
-3. Open the **SQL Editor** and run, in order: [`0001_init.sql`](supabase/migrations/0001_init.sql),
-   [`0002_grants.sql`](supabase/migrations/0002_grants.sql), and
-   [`0003_vote_without_otp.sql`](supabase/migrations/0003_vote_without_otp.sql)
+3. Open the **SQL Editor** and run, in order:
+   [`0001_init.sql`](supabase/migrations/0001_init.sql),
+   [`0002_grants.sql`](supabase/migrations/0002_grants.sql),
+   [`0003_vote_without_otp.sql`](supabase/migrations/0003_vote_without_otp.sql), and
+   [`0004_adult_ticket_vote_limit.sql`](supabase/migrations/0004_adult_ticket_vote_limit.sql)
    (or run the whole folder with the Supabase CLI: `supabase db push`). Together these create:
    - `tickets`, `dance_teams`, `votes`, `event_settings`, `profiles` tables
    - RLS policies and table-level grants for every table
@@ -107,12 +110,15 @@ Any Next.js host works (e.g. Vercel):
 1. Voter picks a team, enters their registered email, and submits.
 2. The app calls `cast_vote(email, team_id)`, a `SECURITY DEFINER` function that
    checks voting is open, the email matches a registered ticket, the team is active,
-   and inserts the vote — the unique index on `lower(email)` in `votes` makes the
-   one-vote-per-email rule safe even under concurrent requests.
+   and the email has not used all its adult-ticket votes. The function serializes
+   submissions per email, so concurrent requests cannot exceed the sum of that
+   email's adult ticket quantities. Multiple votes may be assigned to the same or
+   different teams.
 
-> **Trade-off (explicit product decision):** there is no email verification step, so
-> duplicate votes are still impossible, but nothing stops someone from voting using
-> an attendee's email address if they know it — the original design used Supabase
+> **Trade-off (explicit product decision):** there is no email verification step.
+> Votes are limited to the email's adult-ticket quantity, but nothing stops someone
+> from voting using an attendee's email address if they know it — the original
+> design used Supabase
 > email OTP to prevent that, and the previous `cast_vote(uuid)` function required an
 > OTP-verified session. That check was intentionally removed in
 > [`0003_vote_without_otp.sql`](supabase/migrations/0003_vote_without_otp.sql) to
