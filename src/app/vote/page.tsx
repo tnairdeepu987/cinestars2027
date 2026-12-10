@@ -50,8 +50,10 @@ export default function VotePage() {
     setBusy(false);
 
     if (voteError) {
-      if (voteError.message.includes("already_voted")) {
-        setError("You have already submitted your vote.");
+      if (voteError.message.includes("vote_limit_reached")) {
+        setError("All adult-ticket votes for this email have been used.");
+      } else if (voteError.message.includes("no_adult_tickets")) {
+        setError("This email does not have any adult tickets eligible to vote.");
       } else if (voteError.message.includes("voting_closed")) {
         setError("Voting is currently unavailable.");
       } else if (voteError.message.includes("email_not_registered")) {
@@ -62,7 +64,7 @@ export default function VotePage() {
       return;
     }
 
-    setSuccess("Thank you! Your vote has been recorded successfully.");
+    setSuccess("Your vote has been recorded. If this email has another adult ticket, you can cast another vote.");
     setStep("done");
   }
 
@@ -163,7 +165,14 @@ export default function VotePage() {
 
         {step === "done" && (
           <div className="mx-auto max-w-sm rounded-2xl bg-emerald-950 p-6 text-center ring-1 ring-emerald-800">
-            <p className="font-semibold text-emerald-300">{success}</p>
+            <p className="mb-4 font-semibold text-emerald-300">{success}</p>
+            <button
+              type="button"
+              onClick={() => setStep("pick")}
+              className="rounded-lg bg-fuchsia-600 px-4 py-2 text-sm font-semibold text-white hover:bg-fuchsia-500"
+            >
+              Cast another vote
+            </button>
           </div>
         )}
       </div>
