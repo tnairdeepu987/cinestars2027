@@ -12,6 +12,9 @@ export default function TeamsPage() {
   const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
+  const [editFile, setEditFile] = useState<File | null>(null);
+  const [removePhoto, setRemovePhoto] = useState(false);
+  const [savingId, setSavingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const supabase = createClient();
@@ -67,14 +70,85 @@ export default function TeamsPage() {
   async function deleteTeam(team: DanceTeam) {
     if (!confirm(`Delete "${team.team_name}"? This cannot be undone.`)) return;
     const supabase = createClient();
-    await supabase.from("dance_teams").delete().eq("id", team.id);
+    setError(null);
+    const { error: deleteError } = await supabase.from("dance_teams").delete().eq("id", team.id);
+    if (deleteError) {
+      setError(deleteError.message);
+      return;
+    }
+    if (team.team_photo) {
+      const oldPath = getTeamPhotoPath(team.team_photo);
+      if (oldPath) {
+        await supabase.storage.from("team-photos").remove([oldPath]);
+      }
+    }
     load();
   }
 
-  async function saveName(team: DanceTeam) {
+  function getTeamPhotoPath(publicUrl: string) {
+    const marker = "/team-photos/";
+    const markerIndex = publicUrl.indexOf(marker);
+    if (markerIndex === -1) return null;
+    try {
+      return decodeURIComponent(publicUrl.slice(markerIndex + marker.length));
+    } catch {
+      return publicUrl.slice(markerIndex + marker.length);
+    }
+  }
+
+  async function saveTeam(team: DanceTeam) {
+    if (!editName.trim()) return;
+
     const supabase = createClient();
-    await supabase.from("dance_teams").update({ team_name: editName.trim() }).eq("id", team.id);
+    setSavingId(team.id);
+    setError(null);
+
+    let teamPhoto = team.team_photo;
+    let uploadedPath: string | null = null;
+
+    if (editFile) {
+      uploadedPath = `${crypto.randomUUID()}-${editFile.name}`;
+      const { error: uploadError } = await supabase.storage
+        .from("team-photos")
+        .upload(uploadedPath, editFile);
+      if (uploadError) {
+        setError(uploadError.message);
+        setSavingId(null);
+        return;
+      }
+      teamPhoto = supabase.storage.from("team-photos").getPublicUrl(uploadedPath).data.publicUrl;
+    } else if (removePhoto) {
+      teamPhoto = null;
+    }
+
+    const { error: updateError } = await supabase
+      .from("dance_teams")
+      .update({
+        team_name: editName.trim(),
+        team_photo: teamPhoto,
+      })
+      .eq("id", team.id);
+
+    if (updateError) {
+      if (uploadedPath) {
+        await supabase.storage.from("team-photos").remove([uploadedPath]);
+      }
+      setError(updateError.message);
+      setSavingId(null);
+      return;
+    }
+
+    if (team.team_photo && (editFile || removePhoto)) {
+      const oldPath = getTeamPhotoPath(team.team_photo);
+      if (oldPath) {
+        await supabase.storage.from("team-photos").remove([oldPath]);
+      }
+    }
+
+    setSavingId(null);
     setEditingId(null);
+    setEditFile(null);
+    setRemovePhoto(false);
     load();
   }
 
@@ -132,15 +206,59 @@ export default function TeamsPage() {
             )}
 
             {editingId === team.id ? (
-              <div className="mb-2 flex gap-2">
-                <input
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  className="flex-1 rounded border border-slate-700 bg-slate-800 px-2 py-1 text-sm text-white"
-                />
-                <button onClick={() => saveName(team)} className="text-sm text-emerald-400 hover:underline">
-                  Save
-                </button>
+              <div className="mb-3 space-y-2">
+                <div>
+                  <label className="mb-1 block text-xs text-slate-400">Team Name</label>
+                  <input
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    className="w-full rounded border border-slate-700 bg-slate-800 px-2 py-1 text-sm text-white"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs text-slate-400">Replace Photo</label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      setEditFile(e.target.files?.[0] ?? null);
+                      if (e.target.files?.[0]) setRemovePhoto(false);
+                    }}
+                    className="w-full text-xs text-slate-300"
+                  />
+                </div>
+                {team.team_photo && (
+                  <label className="flex items-center gap-2 text-xs text-slate-400">
+                    <input
+                      type="checkbox"
+                      checked={removePhoto}
+                      onChange={(e) => {
+                        setRemovePhoto(e.target.checked);
+                        if (e.target.checked) setEditFile(null);
+                      }}
+                    />
+                    Remove current photo
+                  </label>
+                )}
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => saveTeam(team)}
+                    disabled={savingId === team.id || !editName.trim()}
+                    className="text-sm text-emerald-400 hover:underline disabled:opacity-50"
+                  >
+                    {savingId === team.id ? "Saving..." : "Save"}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setEditingId(null);
+                      setEditFile(null);
+                      setRemovePhoto(false);
+                    }}
+                    className="text-sm text-slate-400 hover:underline"
+                  >
+                    Cancel
+                  </button>
+                </div>
               </div>
             ) : (
               <p className="mb-2 font-semibold text-white">{team.team_name}</p>
@@ -155,10 +273,12 @@ export default function TeamsPage() {
                   onClick={() => {
                     setEditingId(team.id);
                     setEditName(team.team_name);
+                    setEditFile(null);
+                    setRemovePhoto(false);
                   }}
                   className="text-fuchsia-400 hover:underline"
                 >
-                  Rename
+                  Edit
                 </button>
                 <button onClick={() => toggleActive(team)} className="text-amber-400 hover:underline">
                   {team.is_active ? "Deactivate" : "Activate"}
