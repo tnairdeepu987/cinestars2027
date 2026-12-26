@@ -79,6 +79,12 @@ export default function HomePage() {
                 />
               </svg>
             </Link>
+            <Link
+              href="/testing-guide"
+              className="inline-flex items-center rounded-xl border border-white/15 bg-white/5 px-5 py-3.5 text-sm font-semibold text-slate-200 transition hover:bg-white/10"
+            >
+              Testing Guide
+            </Link>
             <span className="text-sm text-slate-400">
               Saturday <span className="mx-1 text-fuchsia-300">•</span> January
               9, 2027
